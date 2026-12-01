@@ -1,0 +1,57 @@
+name: Setup Flutter Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Check Flutter version
+        run: flutter --version
+
+      - name: Create Flutter project
+        run: |
+          if [ ! -f pubspec.yaml ]; then
+            flutter create --platforms=android --project-name todolist_flutter --org com.ekz121 .
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Save project to GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          if ! git diff --cached --quiet; then
+            git commit -m "Initialize Flutter Android project"
+            git push origin HEAD:main
+          fi
+
+      - name: Build APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: todolist-android
+          path: build/app/outputs/flutter-apk/app-debug.apk
